@@ -42,25 +42,35 @@ Before deploying the main application, you need to create the S3 bucket that wil
    ```bash
    cd ../test
    ```
-2. Initialize Terraform:
+2. Prepare your variables:
+   - Copy `terraform.tfvars.example` to `terraform.tfvars`.
+   - Update the values in `terraform.tfvars` with your own configuration.
+   - **Note**: For sensitive variables like `db_pass`, it's recommended to pass them via environment variables (`TF_VAR_db_pass`) or command line to avoid storing them in plain text:
+     ```bash
+     terraform apply -var "db_pass=your_secure_password"
+     ```
+3. Initialize Terraform:
    ```bash
    terraform init
    ```
-3. Preview the changes:
+4. Preview the changes and save the plan:
    ```bash
-   terraform plan
+   terraform plan -out=plan.out
    ```
-4. Apply the configuration:
+5. Apply the saved plan:
    ```bash
-   terraform apply
+   terraform apply "plan.out"
    ```
+6. Observe Outputs:
+   Terraform will output the public IPs of the instances and the database address upon successful completion.
 
 ## Infrastructure Details
 
-- **EC2 AMI**: Dynamically fetched latest Ubuntu 24.04 LTS in `us-east-1`.
-- **Instance Type**: `t3.micro`.
-- **Database**: PostgreSQL 16 on RDS (`db.t3.micro`).
+- **EC2 AMI**: Dynamically fetched based on criteria in `variables.tf` (defaults to latest Ubuntu 24.04 LTS).
+- **Instance Type**: Configurable via `instance_type` variable (default: `t2.micro`, overridden to `t3.micro` in `tfvars`).
+- **Database**: PostgreSQL 18 on RDS.
 - **State Management**: S3 with native locking (`use_lockfile = true`).
+- **Parameterization**: Fully modularized using `variables.tf` and `outputs.tf`.
 
 ## Repository Structure
 
