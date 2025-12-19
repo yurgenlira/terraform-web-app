@@ -78,7 +78,12 @@ Before deploying the main application, you need to create the S3 bucket that wil
 - `/test`: Main application infrastructure (EC2, RDS, S3).
 - `.gitignore`: Standard Terraform ignore patterns.
 - `CHANGELOG.md`: Project history and versioning.
+- `.husky/GIT_CONVENTION.md`: Git hooks and commit message standards.
 - `README.md`: This file.
+
+## Development
+
+This project uses [Husky](https://github.com/typicode/husky) and [Commitlint](https://commitlint.js.org/) to enforce **Conventional Commits**. Please refer to [.husky/GIT_CONVENTION.md](./.husky/GIT_CONVENTION.md) for details on formatting your commit messages and working with Git hooks.
 
 ## Cleanup
 
