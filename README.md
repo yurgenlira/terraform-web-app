@@ -7,11 +7,8 @@ This repository contains Terraform configurations for deploying a basic web appl
 The project is divided into two main environments:
 
 - **bootstrap**: Used to initialize the shared infrastructure required for Terraform backend (S3 bucket for state storage).
-- **test**: Contains the main application resources, including:
-  - **EC2 Instances**: Web servers running Ubuntu 24.04 LTS.
-  - **S3 Bucket**: For application data storage.
-  - **RDS Instance**: A PostgreSQL database.
-  - **Networking**: Configured using the default VPC and security groups.
+- **web-app-module**: A reusable module containing the core application stack (EC2, S3, RDS, Networking).
+- **test**: An environment that deploys multiple instances of the `web-app-module` to demonstrate scalability and modularity.
 
 ## Prerequisites
 
@@ -43,11 +40,11 @@ Before deploying the main application, you need to create the S3 bucket that wil
    cd ../test
    ```
 2. Prepare your variables:
-   - Copy `terraform.tfvars.example` to `terraform.tfvars`.
-   - Update the values in `terraform.tfvars` with your own configuration.
-   - **Note**: For sensitive variables like `db_pass`, it's recommended to pass them via environment variables (`TF_VAR_db_pass`) or command line to avoid storing them in plain text:
+   - Copy `terraform.tfvars.example` (if available) or create `terraform.tfvars`.
+   - Update the values in `terraform.tfvars`.
+   - **Note**: For sensitive database passwords (`db_pass_1`, `db_pass_2`), it is recommended to pass them via CLI to avoid storage in plain text:
      ```bash
-     terraform apply -var "db_pass=your_secure_password"
+     terraform plan -out=plan.out -var "db_pass_1=pass1" -var "db_pass_2=pass2"
      ```
 3. Initialize Terraform:
    ```bash
@@ -66,19 +63,25 @@ Before deploying the main application, you need to create the S3 bucket that wil
 
 ## Infrastructure Details
 
-- **EC2 AMI**: Dynamically fetched based on criteria in `variables.tf` (defaults to latest Ubuntu 24.04 LTS).
-- **Instance Type**: Configurable via `instance_type` variable (default: `t2.micro`, overridden to `t3.micro` in `tfvars`).
+- **EC2 AMI**: Dynamically fetched based on criteria in `web-app-module/variables.tf`.
+- **Instance Type**: Configured per module instance (e.g., `t3.micro`).
 - **Database**: PostgreSQL 18 on RDS.
 - **State Management**: S3 with native locking (`use_lockfile = true`).
-- **Parameterization**: Fully modularized using `variables.tf` and `outputs.tf`.
+- **Modularity**: Fully modularized architecture with a reusable `web-app-module`.
 
 ## Repository Structure
 
 - `/bootstrap`: S3 bucket for Terraform state management.
-- `/test`: Main application infrastructure (EC2, RDS, S3).
+- `/web-app-module`: Reusable module for the web application stack.
+- `/test`: Environment for testing multi-instance deployments.
 - `.gitignore`: Standard Terraform ignore patterns.
 - `CHANGELOG.md`: Project history and versioning.
+- `.husky/GIT_CONVENTION.md`: Git hooks and commit message standards.
 - `README.md`: This file.
+
+## Development
+
+This project uses [Husky](https://github.com/typicode/husky) and [Commitlint](https://commitlint.js.org/) to enforce **Conventional Commits**. Please refer to [.husky/GIT_CONVENTION.md](./.husky/GIT_CONVENTION.md) for details on formatting your commit messages and working with Git hooks.
 
 ## Cleanup
 

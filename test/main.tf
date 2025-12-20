@@ -16,213 +16,43 @@ terraform {
 }
 
 provider "aws" {
-  region = var.region
+  region = "us-east-1"
 }
 
-data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = [var.ami_search_criteria.owner]
-
-  filter {
-    name   = "name"
-    values = [var.ami_search_criteria.name_pattern]
-  }
-
-  filter {
-    name   = "architecture"
-    values = [var.ami_search_criteria.architecture]
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = [var.ami_search_criteria.virtualization_type]
-  }
+variable "db_pass_1" {
+  description = "password for database #1"
+  type        = string
+  sensitive   = true
 }
 
-resource "aws_instance" "instance_1" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.instance_type
-  vpc_security_group_ids = [aws_security_group.instances.id]
-  subnet_id              = data.aws_subnets.default_subnet.ids[0]
-  user_data              = <<-EOF
-              #!/bin/bash
-              echo "Hello, World 1" > index.html
-              python3 -m http.server 8080 &
-              EOF
+variable "db_pass_2" {
+  description = "password for database #2"
+  type        = string
+  sensitive   = true
 }
 
-resource "aws_instance" "instance_2" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.instance_type
-  vpc_security_group_ids = [aws_security_group.instances.id]
-  user_data              = <<-EOF
-              #!/bin/bash
-              echo "Hello, World 2" > index.html
-              python3 -m http.server 8080 &
-              EOF
+module "web_app_1" {
+  source = "../web-app-module"
+
+  # Input Variables
+  bucket_prefix = "web-app-1-data"
+  # domain           = "jlira.dev"
+  app_name      = "web-app-1"
+  instance_type = "t3.micro"
+  db_name       = "webapp1db"
+  db_user       = "foo"
+  db_pass       = var.db_pass_1
 }
 
-resource "aws_security_group" "instances" {
-  name   = "instance-security-group"
-  vpc_id = data.aws_vpc.default_vpc.id
-}
+module "web_app_2" {
+  source = "../web-app-module"
 
-resource "aws_s3_bucket" "bucket" {
-  bucket_prefix = var.bucket_prefix
-  force_destroy = true
-}
-
-resource "aws_s3_bucket_versioning" "bucket_versioning" {
-  bucket = aws_s3_bucket.bucket.id
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "bucket_crypto_conf" {
-  bucket = aws_s3_bucket.bucket.bucket
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
-}
-
-data "aws_vpc" "default_vpc" {
-  default = true
-}
-
-data "aws_subnets" "default_subnet" {
-  filter {
-    name   = "vpc-id"
-    values = [data.aws_vpc.default_vpc.id]
-  }
-}
-
-resource "aws_security_group_rule" "allow_http_inbound" {
-  type              = "ingress"
-  security_group_id = aws_security_group.instances.id
-
-  from_port   = 8080
-  to_port     = 8080
-  protocol    = "tcp"
-  cidr_blocks = ["0.0.0.0/0"]
-}
-
-# resource "aws_lb_listener" "http" {
-#   load_balancer_arn = aws_lb.load_balancer.arn
-#   port              = 80
-#   protocol          = "HTTP"
-#   # By default, return a simple 404 page
-#   default_action {
-#     type = "fixed-response"
-#     fixed_response {
-#       content_type = "text/plain"
-#       message_body = "404: page not found"
-#       status_code  = 404
-#     }
-#   }
-# }
-
-# resource "aws_lb_target_group" "instances" {
-#   name     = "example-target-group"
-#   port     = 8080
-#   protocol = "HTTP"
-#   vpc_id   = data.aws_vpc.default_vpc.id
-#   health_check {
-#     path                = "/"
-#     protocol            = "HTTP"
-#     matcher             = "200"
-#     interval            = 15
-#     timeout             = 3
-#     healthy_threshold   = 2
-#     unhealthy_threshold = 2
-#   }
-# }
-
-# resource "aws_lb_target_group_attachment" "instance_1" {
-#   target_group_arn = aws_lb_target_group.instances.arn
-#   target_id        = aws_instance.instance_1.id
-#   port             = 8080
-# }
-
-# resource "aws_lb_target_group_attachment" "instance_2" {
-#   target_group_arn = aws_lb_target_group.instances.arn
-#   target_id        = aws_instance.instance_2.id
-#   port             = 8080
-# }
-
-# resource "aws_lb_listener_rule" "instances" {
-#   listener_arn = aws_lb_listener.http.arn
-#   priority     = 100
-#   condition {
-#     path_pattern {
-#       values = ["*"]
-#     }
-#   }
-#   action {
-#     type             = "forward"
-#     target_group_arn = aws_lb_target_group.instances.arn
-#   }
-# }
-
-# resource "aws_security_group" "alb" {
-#   name = "alb-security-group"
-#   vpc_id = data.aws_vpc.default_vpc.id
-# }
-
-# resource "aws_security_group_rule" "allow_alb_http_inbound" {
-#   type              = "ingress"
-#   security_group_id = aws_security_group.alb.id
-#   from_port         = 80
-#   to_port           = 80
-#   protocol          = "tcp"
-#   cidr_blocks       = ["0.0.0.0/0"]
-# }
-
-# resource "aws_security_group_rule" "allow_alb_all_outbound" {
-#   type              = "egress"
-#   security_group_id = aws_security_group.alb.id
-#   from_port         = 0
-#   to_port           = 0
-#   protocol          = "-1"
-#   cidr_blocks       = ["0.0.0.0/0"]
-
-# }
-
-# resource "aws_lb" "load_balancer" {
-#   name               = "web-app-lb"
-#   load_balancer_type = "application"
-#   subnets            = data.aws_subnets.default_subnet.ids
-#   security_groups    = [aws_security_group.alb.id]
-# }
-
-# You need to update your domain's nameservers to use the AWS nameservers.
-# data "aws_route53_zone" "primary" {
-#   name         = var.domain
-#   private_zone = false
-# }
-
-# resource "aws_route53_record" "root" {
-#   zone_id = data.aws_route53_zone.primary.zone_id
-#   name    = var.domain
-#   type    = "A"
-
-#   alias {
-#     name                   = aws_lb.load_balancer.dns_name@main.tf#L7-13
-#     zone_id                = aws_lb.load_balancer.zone_id
-#     evaluate_target_health = true
-#   }
-# }
-
-resource "aws_db_instance" "db_instance" {
-  allocated_storage   = 20
-  storage_type        = "standard"
-  engine              = "postgres"
-  engine_version      = "18"
-  instance_class      = "db.t3.micro"
-  db_name             = var.db_name
-  username            = var.db_user
-  password            = var.db_pass
-  skip_final_snapshot = true
+  # Input Variables
+  bucket_prefix = "web-app-2-data"
+  # domain           = "anotherjlira.dev"
+  app_name      = "web-app-2"
+  instance_type = "t3.micro"
+  db_name       = "webapp2db"
+  db_user       = "bar"
+  db_pass       = var.db_pass_2
 }

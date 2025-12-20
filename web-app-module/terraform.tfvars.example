@@ -1,0 +1,17 @@
+# General Variables
+region   = "us-east-1"
+app_name = "web-app"
+
+# EC2 Variables
+instance_type = "t2.micro"
+
+# S3 Variables
+bucket_prefix = "my-web-app-data"
+
+# DNS Variables
+# domain          = "example.com"
+
+# Database Variables
+db_name = "mydb"
+db_user = "dbuser"
+# db_pass = "super_secret_password" # Pass via CLI or environment variable recommended
