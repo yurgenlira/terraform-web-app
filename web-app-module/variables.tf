@@ -1,10 +1,17 @@
-# should specify optional vs required
+### General Variables
 variable "region" {
   description = "Default region for provider"
   type        = string
   default     = "us-east-1"
 }
 
+variable "app_name" {
+  description = "Name of the web application"
+  type        = string
+  default     = "web-app"
+}
+
+### EC2 Variables
 variable "ami_search_criteria" {
   type = object({
     owner               = string
@@ -27,16 +34,19 @@ variable "instance_type" {
   default     = "t2.micro"
 }
 
+### S3 Variables
 variable "bucket_prefix" {
   description = "prefix of s3 bucket for app data"
   type        = string
 }
 
+### DNS Variables
 # variable "domain" {
 #   description = "Domain for website"
 #   type        = string
 # }
 
+### Database Variables
 variable "db_name" {
   description = "Name of DB"
   type        = string
